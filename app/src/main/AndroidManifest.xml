@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
     <application android:theme="@style/AppTheme" android:label="Glyph Widgets" android:allowBackup="true" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
@@ -20,5 +21,9 @@
         <receiver android:name=".NoteWidget" android:exported="true" android:label="Glyph Note"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_note" /></receiver>
         <receiver android:name=".WorldClockWidget" android:exported="true" android:label="Glyph World Clock"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_world" /></receiver>
         <receiver android:name=".LifeWidget" android:exported="true" android:label="Glyph Life in Dots"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_life" /></receiver>
+        <receiver android:name=".CalendarWidget" android:exported="true" android:label="Glyph Calendar"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_calendar" /></receiver>
+        <receiver android:name=".MediaWidget" android:exported="true" android:label="Glyph Media"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_media" /></receiver>
+        <receiver android:name=".QuickActionsWidget" android:exported="true" android:label="Glyph Quick Actions"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick" /></receiver>
+        <service android:name=".MediaSessionAccess" android:exported="true" android:label="Glyph media controls" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
     </application>
 </manifest>

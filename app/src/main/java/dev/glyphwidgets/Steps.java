@@ -9,8 +9,15 @@ import android.hardware.SensorManager;
 import android.os.Build;
 
 final class Steps {
+    static boolean hasPermission(Context context) {
+        return Build.VERSION.SDK_INT < 29 || context.checkSelfPermission("android.permission.ACTIVITY_RECOGNITION") == PackageManager.PERMISSION_GRANTED;
+    }
+    static boolean hasSensor(Context context) {
+        SensorManager manager=(SensorManager)context.getSystemService(Context.SENSOR_SERVICE);
+        return manager!=null&&manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)!=null;
+    }
     static void read(Context context) {
-        if (Build.VERSION.SDK_INT >= 29 && context.checkSelfPermission("android.permission.ACTIVITY_RECOGNITION") != PackageManager.PERMISSION_GRANTED) return;
+        if (!hasPermission(context)) return;
         SensorManager sm = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
         Sensor sensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         if (sensor == null) return;
