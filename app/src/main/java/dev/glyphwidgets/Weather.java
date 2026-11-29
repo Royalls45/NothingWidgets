@@ -3,6 +3,7 @@ package dev.glyphwidgets;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.SharedPreferences;
 import org.json.JSONObject;
 import java.net.HttpURLConnection;
 import java.net.URLEncoder;
