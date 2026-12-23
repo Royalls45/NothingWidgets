@@ -38,17 +38,19 @@ for i in {1..55}; do
 done
 cat report/results.txt
 adb logcat -d -s AndroidRuntime:E AppWidgetHostView:W RemoteViews:E | tail -100
+grep -q 'DONE total=21 failures=0' report/results.txt
+if adb logcat -d -b crash | grep -q 'Process: dev.glyphwidgets'; then exit 1; fi
 mkdir -p report/screens
 adb shell -T run-as dev.widgetcheck ls files > "$RUNNER_TEMP/names"
-while read -r name; do
+mapfile -t names < "$RUNNER_TEMP/names"
+for name in "${names[@]}"; do
+  echo "Copying $name"
   [[ "$name" =~ ^[A-Za-z]+Widget(-small)?\.png$ ]] || continue
   for attempt in 1 2 3; do
-    adb shell -T run-as dev.widgetcheck cat "files/$name" > "report/screens/$name"
+    adb shell -T -n run-as dev.widgetcheck cat "files/$name" > "report/screens/$name"
     if tail -c 8 "report/screens/$name" | grep -aq IEND; then break; fi
   done
   tail -c 8 "report/screens/$name" | grep -aq IEND
-done < "$RUNNER_TEMP/names"
+done
 test "$(find report/screens -name '*.png' | wc -l)" -eq 42
 echo "Verified 42 screenshots"
-grep -q 'DONE total=21 failures=0' report/results.txt
-if adb logcat -d -b crash | grep -q 'Process: dev.glyphwidgets'; then exit 1; fi
