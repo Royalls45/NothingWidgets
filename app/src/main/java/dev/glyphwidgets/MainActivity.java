@@ -62,13 +62,31 @@ public class MainActivity extends Activity {
             setContentView(scroll);
             return;
         }
-        page.addView(text("КОЛЛЕКЦИЯ",11,red,true));
-        addCard(page,"01 / DIGITAL CLOCK","Цифровые часы с датой", "clock"); addCard(page,"02 / METRO CLOCK","Крупные часы с датой", "metro"); addCard(page,"03 / ORBIT CLOCK","Орбитальный циферблат", "orbit");
+        android.widget.HorizontalScrollView tabs=new android.widget.HorizontalScrollView(this);
+        LinearLayout row=new LinearLayout(this);
+        tabs.addView(row);
+        page.addView(tabs,lp(-1,52,0,10));
+        String[] groups={"Все","Часы","День","Система","Настройки"};
+        for(int i=0;i<groups.length;i++){
+            int index=i;
+            Button filter=button(groups[i]);
+            row.addView(filter);
+            filter.setOnClickListener(v->{
+                for(int n=0;n<page.getChildCount();n++){
+                    android.view.View item=page.getChildAt(n);
+                    if(item.getTag() instanceof Integer)item.setVisibility(index==0||item.getTag().equals(index)?0:8);
+                    else if(n>page.indexOfChild(tabs))item.setVisibility(index==0||index==4?0:8);
+                }
+                scroll.scrollTo(0,0);
+            });
+        }
+        addCard(page,"01 / DIGITAL CLOCK","Точечные часы с датой", "clock"); addCard(page,"02 / METRO CLOCK","Крупные часы с датой", "metro"); addCard(page,"03 / ORBIT CLOCK","Орбитальный циферблат", "orbit");
         addCard(page,"04 / WEATHER","Текущая температура • Open-Meteo", "weather"); addCard(page,"05 / PEDOMETER","Шаги за день • датчик телефона", "steps"); addCard(page,"06 / BATTERY RING","Кольцо уровня заряда", "battery"); addCard(page,"07 / BATTERY BARS","Заряд полосой", "battery_bars"); addCard(page,"08 / SCREEN TIME","Общее время использования за день", "screen");
         addCard(page,"09 / TIMER","Запуск, пауза, сброс и +1 минута", "timer"); addCard(page,"10 / WATER","Счётчик стаканов на сегодня", "water"); addCard(page,"11 / QUOTE","Цитаты по нажатию", "quote"); addCard(page,"12 / STICKY NOTE","Сохранённая заметка", "note"); addCard(page,"13 / WORLD CLOCK","Три города на выбор из списка", "world"); addCard(page,"14 / LIFE IN DOTS","Прогресс текущего дня", "life"); addCard(page,"15 / CALENDAR","Ближайшее событие из календаря", "calendar"); addCard(page,"16 / MEDIA","Активный плеер и кнопки управления", "media"); addCard(page,"17 / QUICK ACTIONS","Переход в Wi-Fi, Bluetooth и настройки экрана", "quick");
-        addCard(page,"20 / VOLUME","Громкость музыки и отключение звука", "volume");
-        addCard(page,"19 / COUNTER","Свой счётчик с названием и сбросом", "counter");
         addCard(page,"18 / STOPWATCH","Секундомер с отсечкой круга", "stopwatch");
+        addCard(page,"19 / COUNTER","Свой счётчик с названием и сбросом", "counter");
+        addCard(page,"20 / VOLUME","Громкость музыки и отключение звука", "volume");
+        addCard(page,"21 / FOLDER","Четыре приложения с запуском в одно касание", "folder");
         TextView lockInfo = text("ЭКРАН БЛОКИРОВКИ",11,red,true); page.addView(lockInfo,lp(-1,-2,18,4));
         TextView lockStatus = text("Поддержка виджетов на экране блокировки зависит от версии Android и прошивки. Добавление доступно только через системный хост.",13,grey,false); page.addView(lockStatus,lp(-1,-2,0,10));
         SharedPreferences defaults=getSharedPreferences("glyph",0);
@@ -106,6 +124,7 @@ public class MainActivity extends Activity {
                 page.addView(zones[i],lp(-1,48,0,4));
             }
         }
+        String[] apps="folder".equals(editingWidgetKind)?FolderWidget.choose(this,page,editingWidgetId):null;
         boolean timer="timer".equals(editingWidgetKind);
         boolean steps="steps".equals(editingWidgetKind);
         EditText goal=new EditText(this);
@@ -146,6 +165,12 @@ public class MainActivity extends Activity {
         final Switch format=isClockWidget(editingWidgetKind)?new Switch(this):null;
         if(format!=null){format.setText("24-часовой формат");format.setTextColor(white);format.setChecked(GlyphWidgetProvider.configBoolean(this,editingWidgetId,"24h",defaults.getBoolean("24h",true)));page.addView(format,lp(-1,48,0,8));}
         int defaultAccent=defaults.getInt("accent_color",DEFAULT_ACCENT);
+        android.widget.Spinner theme=new android.widget.Spinner(this);
+        theme.setBackgroundColor(Color.rgb(235,235,230));
+        theme.setAdapter(new android.widget.ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Тёмный фон","Светлый фон","Без фона"}));
+        theme.setSelection(GlyphWidgetProvider.configs(this).getInt("theme."+editingWidgetId,0));
+        page.addView(text("ОФОРМЛЕНИЕ",10,grey,true),lp(-1,-2,8,4));
+        page.addView(theme,lp(-1,46,0,10));
         RadioGroup accent=accentPicker(GlyphWidgetProvider.configs(this).getInt("accent_color."+editingWidgetId,defaultAccent)); page.addView(text("ЦВЕТ ЭТОГО ВИДЖЕТА",10,grey,true),lp(-1,-2,8,0)); page.addView(accent,lp(-1,48,0,8));
         if("calendar".equals(editingWidgetKind)){Button grant=button("РАЗРЕШИТЬ ДОСТУП К КАЛЕНДАРЮ");page.addView(grant,lp(-1,48,0,8));grant.setOnClickListener(v->{if(checkSelfPermission(Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.READ_CALENDAR},42);else CalendarData.refresh(this);});}
         if("media".equals(editingWidgetKind)){Button grant=button("НАСТРОИТЬ ДОСТУП К МЕДИА");page.addView(grant,lp(-1,48,0,8));grant.setOnClickListener(v->openMediaAccessSettings());}
@@ -155,6 +180,8 @@ public class MainActivity extends Activity {
             SharedPreferences cfg=GlyphWidgetProvider.configs(this);
             String previousCity=GlyphWidgetProvider.configString(this,editingWidgetId,"city",defaults.getString("city","Moscow"));
             SharedPreferences.Editor e=cfg.edit();
+            e.putInt("theme."+editingWidgetId,theme.getSelectedItemPosition());
+            if(apps!=null)for(int i=0;i<apps.length;i++)e.putString("app"+i+"."+editingWidgetId,apps[i]);
             if(zones[0]!=null)for(int i=0;i<3;i++){
                 int pos=zones[i].getSelectedItemPosition();
                 e.putString("zone"+i+"."+editingWidgetId,zoneIds[pos]).putString("city"+i+"."+editingWidgetId,cities[pos].toUpperCase(java.util.Locale.ROOT));
@@ -188,7 +215,7 @@ public class MainActivity extends Activity {
         status=text("НАСТРОЙКИ ХРАНЯТСЯ ОТДЕЛЬНО ДЛЯ КАЖДОГО ВИДЖЕТА",10,grey,true); status.setPadding(0,pad(18),0,0); page.addView(status);
         GlyphWidgetProvider.update(this,AppWidgetManager.getInstance(this),editingWidgetId,editingWidgetKind==null?"clock":editingWidgetKind);
     }
-    private void addCard(LinearLayout page,String title,String desc,String kind) { LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setPadding(pad(14),pad(12),pad(14),pad(12)); card.setBackgroundColor(Color.rgb(20,20,20)); TextView a=text(title,14,Color.WHITE,true), b=text(desc,11,Color.rgb(155,155,155),false); card.addView(a); b.setPadding(0,pad(4),0,0); card.addView(b); Button add=button("ДОБАВИТЬ НА ГЛАВНЫЙ ЭКРАН"); card.addView(add,lp(-1,46,8,0)); add.setOnClickListener(v->requestWidgetPin(kind)); page.addView(card,lp(-1,-2,0,8)); }
+    private void addCard(LinearLayout page,String title,String desc,String kind) { LinearLayout card=new LinearLayout(this); card.setTag(java.util.Arrays.asList("clock","metro","orbit","timer","stopwatch","world").contains(kind)?1:java.util.Arrays.asList("weather","calendar","note","quote","water","life","counter","steps").contains(kind)?2:3); card.setOrientation(LinearLayout.VERTICAL); card.setPadding(pad(14),pad(12),pad(14),pad(12)); card.setBackgroundResource(R.drawable.widget_bg); card.addView(CatalogArt.create(this,kind),lp(-1,108,0,10)); title+=("quick".equals(kind)||"media".equals(kind))?"   3×2":"   2×2"; TextView a=text(title,14,Color.WHITE,true), b=text(desc,11,Color.rgb(155,155,155),false); card.addView(a); b.setPadding(0,pad(4),0,0); card.addView(b); Button add=button("ДОБАВИТЬ НА ГЛАВНЫЙ ЭКРАН"); card.addView(add,lp(-1,46,8,0)); add.setOnClickListener(v->requestWidgetPin(kind)); page.addView(card,lp(-1,-2,0,8)); }
     private RadioGroup accentPicker(int selected) {
         String[] labels={"КРАСНЫЙ","БЕЛЫЙ","СИНИЙ"}; RadioGroup group=new RadioGroup(this); group.setOrientation(RadioGroup.HORIZONTAL);
         for(int i=0;i<ACCENTS.length;i++){RadioButton option=new RadioButton(this);option.setId(900+i);option.setTag(ACCENTS[i]);option.setText(labels[i]);option.setTextSize(9);option.setTextColor(Color.WHITE);option.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENTS[i]));group.addView(option,new RadioGroup.LayoutParams(0,pad(48),1));if(ACCENTS[i]==selected)option.setChecked(true);}
@@ -219,6 +246,7 @@ public class MainActivity extends Activity {
             case "stopwatch": provider=new android.content.ComponentName(this,StopwatchWidget.class); break;
             case "counter": provider=new android.content.ComponentName(this,CounterWidget.class); break;
             case "volume": provider=new android.content.ComponentName(this,VolumeWidget.class); break;
+            case "folder": provider=new android.content.ComponentName(this,FolderWidget.class); break;
             case "quick": provider=new android.content.ComponentName(this,QuickActionsWidget.class); break;
             default: provider=new android.content.ComponentName(this,ClockWidget.class);
         }
@@ -237,6 +265,7 @@ public class MainActivity extends Activity {
         if(name.endsWith("StopwatchWidget"))return "stopwatch";
         if(name.endsWith("CounterWidget"))return "counter";
         if(name.endsWith("VolumeWidget"))return "volume";
+        if(name.endsWith("FolderWidget"))return "folder";
         if(name.endsWith("MetroClockWidget"))return "metro"; if(name.endsWith("OrbitClockWidget"))return "orbit";
         if(name.endsWith("WeatherWidget"))return "weather"; if(name.endsWith("StepsWidget"))return "steps";
         if(name.endsWith("BatteryWidget"))return "battery"; if(name.endsWith("BatteryBarsWidget"))return "battery_bars";

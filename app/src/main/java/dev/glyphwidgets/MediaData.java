@@ -22,28 +22,55 @@ final class MediaData {
         EXECUTOR.execute(() -> {
             try {
                 MediaController controller=firstController(app);
-                String title="НЕТ АКТИВНОГО ПЛЕЕРА", artist="ОТКРОЙТЕ МУЗЫКУ ДЛЯ НАСТРОЙКИ";
+                String title="НЕТ АКТИВНОГО ПЛЕЕРА", artist="ЗАПУСТИТЕ МУЗЫКУ";
                 boolean playing=false;
                 if(controller!=null) {
+                    title="Без названия";
+                    artist=controller.getPackageName();
+                    try {
+                        android.content.pm.PackageManager pm=app.getPackageManager();
+                        artist=pm.getApplicationLabel(pm.getApplicationInfo(artist,0)).toString();
+                    } catch(android.content.pm.PackageManager.NameNotFoundException ignored) {}
                     MediaMetadata metadata=controller.getMetadata();
                     if(metadata!=null) {
                         CharSequence t=metadata.getText(MediaMetadata.METADATA_KEY_TITLE);
                         CharSequence a=metadata.getText(MediaMetadata.METADATA_KEY_ARTIST);
+                        if(TextUtils.isEmpty(t))t=metadata.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+                        if(TextUtils.isEmpty(a))a=metadata.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
+                        if(TextUtils.isEmpty(a))a=metadata.getText(MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
                         if(!TextUtils.isEmpty(t))title=t.toString();
                         if(!TextUtils.isEmpty(a))artist=a.toString();
                     }
                     PlaybackState state=controller.getPlaybackState();
-                    playing=state!=null&&state.getState()==PlaybackState.STATE_PLAYING;
+                    playing=isPlaying(state);
                 }
                 app.getSharedPreferences("glyph",Context.MODE_PRIVATE).edit().putString("media_title",title).putString("media_artist",artist).putBoolean("media_playing",playing).putBoolean("media_access",true).apply();
                 updateWidgets(app);
             } catch(SecurityException denied) {
-                app.getSharedPreferences("glyph",Context.MODE_PRIVATE).edit().putString("media_title","ДОСТУП НЕ ВКЛЮЧЁН").putString("media_artist","РАЗРЕШИТЕ ДОСТУП К МЕДИА").putBoolean("media_playing",false).putBoolean("media_access",false).apply();
-                updateWidgets(app);
+                clear(app);
             } catch(Exception ignored) {
                 // Keep the last readable media state when the player briefly disconnects.
             }
         });
+    }
+
+    static void disconnected(Context context) {
+        Context app=context.getApplicationContext();
+        EXECUTOR.execute(() -> clear(app));
+    }
+
+    private static void clear(Context app) {
+        app.getSharedPreferences("glyph",Context.MODE_PRIVATE).edit()
+            .putString("media_title","НЕТ СВЯЗИ С ПЛЕЕРОМ")
+            .putString("media_artist","ПРОВЕРЬТЕ ДОСТУП К УВЕДОМЛЕНИЯМ")
+            .putBoolean("media_playing",false).putBoolean("media_access",false).apply();
+        updateWidgets(app);
+    }
+
+    private static boolean isPlaying(PlaybackState state) {
+        return state!=null && (state.getState()==PlaybackState.STATE_PLAYING ||
+            state.getState()==PlaybackState.STATE_BUFFERING ||
+            state.getState()==PlaybackState.STATE_CONNECTING);
     }
 
     static void control(Context context,String command) {
@@ -51,13 +78,13 @@ final class MediaData {
         EXECUTOR.execute(() -> {
             try {
                 MediaController controller=firstController(app);
-                if(controller==null)return;
+                if(controller==null){refresh(app);return;}
                 MediaController.TransportControls controls=controller.getTransportControls();
                 if("media_previous".equals(command))controls.skipToPrevious();
                 else if("media_next".equals(command))controls.skipToNext();
                 else if("media_toggle".equals(command)) {
                     PlaybackState state=controller.getPlaybackState();
-                    if(state!=null&&state.getState()==PlaybackState.STATE_PLAYING)controls.pause();else controls.play();
+                    if(isPlaying(state))controls.pause();else controls.play();
                 }
                 refresh(app);
             } catch(Exception ignored) {
@@ -69,7 +96,17 @@ final class MediaData {
     private static MediaController firstController(Context context) {
         MediaSessionManager manager=(MediaSessionManager)context.getSystemService(Context.MEDIA_SESSION_SERVICE);
         List<MediaController> sessions=manager.getActiveSessions(new ComponentName(context,MediaSessionAccess.class));
-        return sessions==null||sessions.isEmpty()?null:sessions.get(0);
+        if(sessions==null||sessions.isEmpty())return null;
+        MediaController best=sessions.get(0);
+        int priority=0;
+        for(MediaController session:sessions){
+            PlaybackState state=session.getPlaybackState();
+            if(state==null)continue;
+            if(state.getState()==PlaybackState.STATE_PLAYING)return session;
+            int rank=isPlaying(state)?2:state.getState()==PlaybackState.STATE_PAUSED?1:0;
+            if(rank>priority){best=session;priority=rank;}
+        }
+        return best;
     }
 
     private static void updateWidgets(Context context) {

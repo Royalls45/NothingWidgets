@@ -28,7 +28,7 @@ final class Weather {
                 try {
                     Snapshot snapshot=byCity.get(city.toLowerCase(java.util.Locale.ROOT));
                     if(snapshot==null) { snapshot=load(city); byCity.put(city.toLowerCase(java.util.Locale.ROOT),snapshot); }
-                    GlyphWidgetProvider.configs(app).edit().putString("weather_temp."+id,snapshot.temperature).putString("weather_detail."+id,snapshot.detail).apply();
+                    GlyphWidgetProvider.configs(app).edit().putString("weather_temp."+id,snapshot.temperature).putString("weather_detail."+id,snapshot.detail+"  ·  "+new java.text.SimpleDateFormat("HH:mm",java.util.Locale.ROOT).format(new java.util.Date())).apply();
                     GlyphWidgetProvider.update(app,manager,id,"weather");
                 } catch(Exception ignored) { /* Keep the last good snapshot visible. */ }
             }
@@ -41,7 +41,7 @@ final class Weather {
             try {
                 String city=GlyphWidgetProvider.configString(app,widgetId,"city",app.getSharedPreferences("glyph",Context.MODE_PRIVATE).getString("city","Moscow"));
                 Snapshot snapshot=load(city);
-                GlyphWidgetProvider.configs(app).edit().putString("weather_temp."+widgetId,snapshot.temperature).putString("weather_detail."+widgetId,snapshot.detail).apply();
+                GlyphWidgetProvider.configs(app).edit().putString("weather_temp."+widgetId,snapshot.temperature).putString("weather_detail."+widgetId,snapshot.detail+"  ·  "+new java.text.SimpleDateFormat("HH:mm",java.util.Locale.ROOT).format(new java.util.Date())).apply();
                 GlyphWidgetProvider.update(app,AppWidgetManager.getInstance(app),widgetId,"weather");
             } catch(Exception ignored) {
                 if(!GlyphWidgetProvider.configs(app).contains("weather_temp."+widgetId)){

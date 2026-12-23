@@ -162,7 +162,7 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
                 detail = charging ? "ПИТАНИЕ ПОДКЛЮЧЕНО" : "АККУМУЛЯТОР";
                 if ("battery".equals(kind)) {
                     v.setViewVisibility(R.id.widget_graphic, View.VISIBLE);
-                    v.setImageViewBitmap(R.id.widget_graphic, WidgetGraphics.batteryRing(c, pct, accent));
+                    v.setImageViewBitmap(R.id.widget_graphic, WidgetGraphics.batteryRing(c, pct, accent,configs(c).getInt("theme."+id,0)==1));
                     v.setViewVisibility(R.id.widget_value, View.GONE);
                     v.setViewVisibility(R.id.widget_detail, View.GONE);
                 } else {
@@ -179,6 +179,7 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
                 v.setTextViewTextSize(R.id.widget_value, TypedValue.COMPLEX_UNIT_SP, 32);
                 break;
             case "calendar":
+                if(c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=android.content.pm.PackageManager.PERMISSION_GRANTED){label="КАЛЕНДАРЬ";value="Открыть доступ";v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,16);break;}
                 label="КАЛЕНДАРЬ / NEXT";
                 value=p.getString("calendar_title","ОТКРОЙТЕ ПРИЛОЖЕНИЕ ДЛЯ НАСТРОЙКИ");
                 detail=p.getString("calendar_detail","НУЖНО РАЗРЕШЕНИЕ К КАЛЕНДАРЮ");
@@ -215,6 +216,13 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
                 setSettingsAction(c,v,R.id.action_left,Build.VERSION.SDK_INT>=29?android.provider.Settings.Panel.ACTION_WIFI:android.provider.Settings.ACTION_WIFI_SETTINGS,id);
                 setSettingsAction(c,v,R.id.action_main,android.provider.Settings.ACTION_BLUETOOTH_SETTINGS,id);
                 setSettingsAction(c,v,R.id.action_right,android.provider.Settings.ACTION_DISPLAY_SETTINGS,id);
+                break;
+            case "folder":
+                label="ПРИЛОЖЕНИЯ";
+                v.setViewVisibility(R.id.widget_value,View.GONE);
+                v.setViewVisibility(R.id.widget_detail,View.GONE);
+                v.setViewVisibility(R.id.folder,View.VISIBLE);
+                FolderWidget.render(c,v,id);
                 break;
             case "counter":
                 label=configString(c,id,"note","СЧЁТЧИК");
@@ -321,10 +329,10 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
             }
             default:
                 label = "ЧАСЫ / DIGITAL";
-                v.setViewVisibility(R.id.widget_clock, View.VISIBLE);
+                v.setViewVisibility(R.id.dot_clock, View.VISIBLE);
                 v.setViewVisibility(R.id.widget_clock_detail, View.VISIBLE);
-                v.setCharSequence(R.id.widget_clock, "setFormat24Hour", h24 ? "HH:mm" : "h:mm");
-                v.setCharSequence(R.id.widget_clock, "setFormat12Hour", h24 ? "HH:mm" : "h:mm");
+                v.setCharSequence(R.id.dot_clock, "setFormat24Hour", h24 ? "HH:mm" : "h:mm");
+                v.setCharSequence(R.id.dot_clock, "setFormat12Hour", h24 ? "HH:mm" : "h:mm");
                 v.setCharSequence(R.id.widget_clock_detail, "setFormat24Hour", "EEEE  /  dd MMM");
                 v.setCharSequence(R.id.widget_clock_detail, "setFormat12Hour", "EEEE  /  dd MMM");
                 v.setViewVisibility(R.id.widget_detail, View.GONE);
@@ -340,7 +348,7 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
             v.setViewVisibility(R.id.widget_clock_detail,View.GONE);
             if(!"battery".equals(kind)) v.setViewVisibility(R.id.widget_detail,View.GONE);
             if("metro".equals(kind)) v.setTextViewTextSize(R.id.widget_clock,TypedValue.COMPLEX_UNIT_SP,30);
-            else if("clock".equals(kind)) v.setTextViewTextSize(R.id.widget_clock,TypedValue.COMPLEX_UNIT_SP,30);
+            else if("clock".equals(kind)) v.setTextViewTextSize(R.id.dot_clock,TypedValue.COMPLEX_UNIT_SP,30);
             if("screen".equals(kind)||"note".equals(kind)||"quote".equals(kind)) v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,20);
         }
         int height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,140);
@@ -370,12 +378,35 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
             if(height>=96)v.setViewVisibility(R.id.widget_detail,View.VISIBLE);
             v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,32);
         }
+        if("calendar".equals(kind)){
+            v.setViewVisibility(R.id.widget_detail,View.VISIBLE);
+            v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,height<110?14:18);
+            v.setInt(R.id.widget_value,"setMaxLines",height<110?1:2);
+        }
+        boolean locked=(options.getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY,1)&android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD)!=0;
+        v.setViewVisibility(R.id.widget_header,locked||height<88?View.GONE:View.VISIBLE);
+        int theme=configs(c).getInt("theme."+id,0);
+        v.setViewVisibility(R.id.surface,theme==2?View.GONE:View.VISIBLE);
+        v.setImageViewResource(R.id.surface,theme==1?R.drawable.widget_light:R.drawable.widget_bg);
+        if(theme!=1){
+            for(int view:new int[]{R.id.dot_clock,R.id.widget_clock,R.id.widget_value,R.id.widget_chronometer,R.id.world_moscow,R.id.world_london,R.id.world_tokyo})
+                v.setTextColor(view,0xfff2f2f0);
+            for(int view:new int[]{R.id.widget_clock_detail,R.id.widget_label,R.id.widget_detail,R.id.city0,R.id.city1,R.id.city2})
+                v.setTextColor(view,0xffababa8);
+        }
+        if(theme==1){
+            v.setImageViewResource(R.id.surface,R.drawable.widget_light);
+            for(int view:new int[]{R.id.dot_clock,R.id.widget_clock,R.id.widget_value,R.id.widget_chronometer,R.id.world_moscow,R.id.world_london,R.id.world_tokyo})
+                v.setTextColor(view,0xff151515);
+            for(int view:new int[]{R.id.widget_clock_detail,R.id.widget_label,R.id.widget_detail,R.id.city0,R.id.city1,R.id.city2})
+                v.setTextColor(view,0xff515151);
+        }
         v.setTextViewText(R.id.widget_label, label);
         v.setTextViewText(R.id.widget_value, value);
         v.setTextViewText(R.id.widget_detail, detail);
         v.setTextViewText(R.id.widget_index, "weather".equals(kind)?"↻":kindIndex(kind));
         if("weather".equals(kind)){setAction(c,v,R.id.widget_index,kind,"refresh",id);setAction(c,v,R.id.widget_value,kind,"refresh",id);}
-        v.setTextColor(R.id.widget_index,accent);
+        v.setTextColor(R.id.widget_index,theme==1&&Color.green(accent)>200?Color.BLACK:accent);
         if(Build.VERSION.SDK_INT>=31) {
             ColorStateList tint=ColorStateList.valueOf(accent);
             v.setColorStateList(R.id.widget_mark,"setBackgroundTintList",tint);
@@ -415,6 +446,7 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
         refreshType(c,m,MediaWidget.class,"media");
         refreshType(c,m,StopwatchWidget.class,"stopwatch");
         refreshType(c,m,CounterWidget.class,"counter");
+        refreshType(c,m,FolderWidget.class,"folder");
         refreshType(c,m,VolumeWidget.class,"volume");
         refreshType(c,m,QuickActionsWidget.class,"quick");
     }
@@ -425,7 +457,7 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
     }
     private static int immutableFlag() { return Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0; }
     private static String kindIndex(String kind) {
-        String[] kinds = {"clock", "metro", "orbit", "weather", "steps", "battery", "battery_bars", "screen", "timer", "water", "quote", "note", "world", "life", "calendar", "media", "quick", "stopwatch", "counter", "volume"};
+        String[] kinds = {"clock", "metro", "orbit", "weather", "steps", "battery", "battery_bars", "screen", "timer", "water", "quote", "note", "world", "life", "calendar", "media", "quick", "stopwatch", "counter", "volume", "folder"};
         for (int i=0;i<kinds.length;i++) if (kinds[i].equals(kind)) return String.format(Locale.ROOT, "%02d", i+1);
         return "00";
     }
