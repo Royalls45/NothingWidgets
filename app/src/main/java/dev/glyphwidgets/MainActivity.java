@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         Button steps=button("РАЗРЕШИТЬ ДОСТУП К ШАГАМ"); page.addView(steps,lp(-1,50,0,8)); steps.setOnClickListener(v->{if(Build.VERSION.SDK_INT>=29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION},41); else {Steps.read(this); status.setText("ДАТЧИК ШАГОВ ВКЛЮЧЁН");}});
         Button usage=button("РАЗРЕШИТЬ СТАТИСТИКУ ЭКРАНА"); page.addView(usage,lp(-1,50,0,8)); usage.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
         Button calendarAccess=button("РАЗРЕШИТЬ ДОСТУП К КАЛЕНДАРЮ"); page.addView(calendarAccess,lp(-1,50,0,8)); calendarAccess.setOnClickListener(v->{if(checkSelfPermission(Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.READ_CALENDAR},42);else{CalendarData.refresh(this);status.setText("КАЛЕНДАРЬ ОБНОВЛЁН");}});
-        Button mediaAccess=button("НАСТРОИТЬ ДОСТУП К МЕДИА"); page.addView(mediaAccess,lp(-1,50,0,8)); mediaAccess.setOnClickListener(v->openMediaAccessSettings());
+        if(BuildConfig.DEBUG){Button mediaAccess=button("НАСТРОИТЬ ДОСТУП К МЕДИА"); page.addView(mediaAccess,lp(-1,50,0,8)); mediaAccess.setOnClickListener(v->openMediaAccessSettings());}
         page.addView(text("Android запрашивает доступ к уведомлениям. Приложение использует его для чтения активной медиасессии и команд воспроизведения.",11,grey,false),lp(-1,-2,0,8));
         status=text("НАЖМИТЕ ВИДЖЕТ, ЧТОБЫ ОБНОВИТЬ ДАННЫЕ",10,grey,true); status.setPadding(0,pad(18),0,0); page.addView(status);
         setContentView(scroll); GlyphWidgetProvider.refreshData(this);
@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
                 else CalendarData.choose(this,grant,source);
             });
         }
-        if("media".equals(editingWidgetKind)){Button grant=button("НАСТРОИТЬ ДОСТУП К МЕДИА");page.addView(grant,lp(-1,48,0,8));grant.setOnClickListener(v->openMediaAccessSettings());}
+        if(BuildConfig.DEBUG&&"media".equals(editingWidgetKind)){Button grant=button("НАСТРОИТЬ ДОСТУП К МЕДИА");page.addView(grant,lp(-1,48,0,8));grant.setOnClickListener(v->openMediaAccessSettings());}
         Button save=button("СОХРАНИТЬ ЭТОТ ВИДЖЕТ"); page.addView(save,lp(-1,52,0,8));
         save.setOnClickListener(v->{
             String selectedCity=city==null?"":city.getText().toString().trim(), selectedNote=note==null?"":note.getText().toString().trim();

@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
     <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
-    <application android:theme="@style/AppTheme" android:label="Glyph Widgets" android:allowBackup="true" android:supportsRtl="true">
+    <application android:theme="@style/AppTheme" android:label="Glyph Widgets" android:allowBackup="false" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
@@ -29,7 +29,7 @@
         <receiver android:name=".CalendarWidget" android:exported="false" android:label="Glyph Calendar"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_calendar" /></receiver>
         <receiver android:name=".MediaWidget" android:exported="false" android:label="Glyph Media"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_media" /></receiver>
         <receiver android:name=".QuickActionsWidget" android:exported="false" android:label="Glyph Quick Actions"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick" /></receiver>
-        <service android:name=".MediaSessionAccess" android:exported="true" android:label="Glyph media controls" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
+
         <receiver android:name=".StopwatchWidget" android:exported="false" android:label="Glyph Stopwatch"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_stopwatch"/></receiver>
         <receiver android:name=".CounterWidget" android:exported="false" android:label="Glyph Counter"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_counter"/></receiver>
         <receiver android:name=".VolumeWidget" android:exported="false" android:label="Glyph Volume"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_volume"/></receiver>

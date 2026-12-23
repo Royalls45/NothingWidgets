@@ -18,6 +18,7 @@ final class MediaData {
     private MediaData() {}
 
     static void refresh(Context context) {
+        if(!BuildConfig.DEBUG)return;
         Context app=context.getApplicationContext();
         EXECUTOR.execute(() -> {
             try {
@@ -74,6 +75,14 @@ final class MediaData {
     }
 
     static void control(Context context,String command) {
+        if(!BuildConfig.DEBUG){
+            android.media.AudioManager audio=context.getSystemService(android.media.AudioManager.class);
+            int key="media_previous".equals(command)?android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                "media_next".equals(command)?android.view.KeyEvent.KEYCODE_MEDIA_NEXT:android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+            audio.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,key));
+            audio.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,key));
+            return;
+        }
         Context app=context.getApplicationContext();
         EXECUTOR.execute(() -> {
             try {

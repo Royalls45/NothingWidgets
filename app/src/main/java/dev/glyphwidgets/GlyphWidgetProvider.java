@@ -401,6 +401,13 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
             for(int view:new int[]{R.id.widget_clock_detail,R.id.widget_label,R.id.widget_detail,R.id.city0,R.id.city1,R.id.city2})
                 v.setTextColor(view,0xff515151);
         }
+        if("media".equals(kind)&&!BuildConfig.DEBUG){
+            label="МЕДИА";
+            value="Управление";
+            detail="Системный плеер";
+            v.setTextViewText(R.id.action_main,"▶ / Ⅱ");
+            v.setContentDescription(R.id.action_main,"Воспроизвести или приостановить");
+        }
         v.setTextViewText(R.id.widget_label, label);
         v.setTextViewText(R.id.widget_value, value);
         v.setTextViewText(R.id.widget_detail, detail);

@@ -1,0 +1,10 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'dev.widgetcheck'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'dev.widgetcheck'
+        minSdk 26
+        targetSdk 35
+    }
+}
