@@ -181,8 +181,8 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
             case "calendar":
                 if(c.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=android.content.pm.PackageManager.PERMISSION_GRANTED){label="КАЛЕНДАРЬ";value="Открыть доступ";v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,16);break;}
                 label="КАЛЕНДАРЬ / NEXT";
-                value=p.getString("calendar_title","ОТКРОЙТЕ ПРИЛОЖЕНИЕ ДЛЯ НАСТРОЙКИ");
-                detail=p.getString("calendar_detail","НУЖНО РАЗРЕШЕНИЕ К КАЛЕНДАРЮ");
+                value=configString(c,id,"calendar_title","Обновление…");
+                detail=configString(c,id,"calendar_detail","");
                 v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,20);
                 break;
             case "media":

@@ -172,7 +172,16 @@ public class MainActivity extends Activity {
         page.addView(text("ОФОРМЛЕНИЕ",10,grey,true),lp(-1,-2,8,4));
         page.addView(theme,lp(-1,46,0,10));
         RadioGroup accent=accentPicker(GlyphWidgetProvider.configs(this).getInt("accent_color."+editingWidgetId,defaultAccent)); page.addView(text("ЦВЕТ ЭТОГО ВИДЖЕТА",10,grey,true),lp(-1,-2,8,0)); page.addView(accent,lp(-1,48,0,8));
-        if("calendar".equals(editingWidgetKind)){Button grant=button("РАЗРЕШИТЬ ДОСТУП К КАЛЕНДАРЮ");page.addView(grant,lp(-1,48,0,8));grant.setOnClickListener(v->{if(checkSelfPermission(Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.READ_CALENDAR},42);else CalendarData.refresh(this);});}
+        long[] source={GlyphWidgetProvider.configs(this).getLong("source."+editingWidgetId,-1)};
+        if("calendar".equals(editingWidgetKind)){
+            Button grant=button("ВЫБРАТЬ КАЛЕНДАРЬ");
+            page.addView(grant,lp(-1,48,0,8));
+            grant.setOnClickListener(v->{
+                if(checkSelfPermission(Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.READ_CALENDAR},42);
+                else CalendarData.choose(this,grant,source);
+            });
+        }
         if("media".equals(editingWidgetKind)){Button grant=button("НАСТРОИТЬ ДОСТУП К МЕДИА");page.addView(grant,lp(-1,48,0,8));grant.setOnClickListener(v->openMediaAccessSettings());}
         Button save=button("СОХРАНИТЬ ЭТОТ ВИДЖЕТ"); page.addView(save,lp(-1,52,0,8));
         save.setOnClickListener(v->{
@@ -180,6 +189,7 @@ public class MainActivity extends Activity {
             SharedPreferences cfg=GlyphWidgetProvider.configs(this);
             String previousCity=GlyphWidgetProvider.configString(this,editingWidgetId,"city",defaults.getString("city","Moscow"));
             SharedPreferences.Editor e=cfg.edit();
+            if("calendar".equals(editingWidgetKind))e.putLong("source."+editingWidgetId,source[0]).remove("calendar_title."+editingWidgetId).remove("calendar_detail."+editingWidgetId);
             e.putInt("theme."+editingWidgetId,theme.getSelectedItemPosition());
             if(apps!=null)for(int i=0;i<apps.length;i++)e.putString("app"+i+"."+editingWidgetId,apps[i]);
             if(zones[0]!=null)for(int i=0;i<3;i++){
@@ -206,6 +216,7 @@ public class MainActivity extends Activity {
             e.apply();
             AppWidgetManager manager=AppWidgetManager.getInstance(this);
             GlyphWidgetProvider.update(this,manager,editingWidgetId,editingWidgetKind==null?"clock":editingWidgetKind);
+            if("calendar".equals(editingWidgetKind))CalendarData.refresh(this);
             if(steps)Steps.read(this);
             if("weather".equals(editingWidgetKind))Weather.fetch(this,editingWidgetId);
             if(widgetSetupMode){setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,editingWidgetId));finish();}
