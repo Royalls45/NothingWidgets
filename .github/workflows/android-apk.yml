@@ -2,6 +2,7 @@ name: Build Android APK
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +27,9 @@ jobs:
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
           ls -l /dev/kvm
       - name: Run widget host on Android 15
+        env:
+          GLYPH_KEYSTORE_BASE64: ${{ secrets.GLYPH_KEYSTORE_BASE64 }}
+          GLYPH_KEYSTORE_PASSWORD: ${{ secrets.GLYPH_KEYSTORE_PASSWORD }}
         run: bash ci/emulator.sh
       - uses: actions/upload-artifact@v6
         with:

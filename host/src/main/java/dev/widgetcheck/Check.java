@@ -82,26 +82,50 @@ public class Check extends Activity {
             TextView label=view.findViewById(res("widget_label"));
             if(label.getText().length()==0||label.getText().toString().equals("ЧАСЫ / GLYPH"))throw new Exception("initial layout only");
             Log.i("GlyphCheck","RENDER "+name+" compact="+compact+" "+label.getText()+" "+value());
+            String field=null;
+            switch(name){
+                case ".OrbitClockWidget":field="widget_dial";break;
+                case ".ClockWidget":field="dot_clock";break;
+                case ".MetroClockWidget":field="widget_clock";break;
+                case ".WorldClockWidget":field="world_tokyo";break;
+                case ".BatteryWidget":case ".LifeWidget":field="widget_graphic";break;
+                case ".BatteryBarsWidget":field="widget_progress";break;
+                case ".FolderWidget":field="slot3";break;
+                case ".CalendarWidget":case ".WeatherWidget":case ".StepsWidget":
+                case ".ScreenWidget":case ".QuoteWidget":case ".NoteWidget":field="widget_value";break;
+                default:field="action_main";
+            }
+            View item=view.findViewById(res(field));
+            if(!item.isShown()||item.getHeight()<1||item.getWidth()<1)throw new Exception("invisible "+field);
+            if(field.equals("action_main")){
+                for(String button:new String[]{"action_main","action_left","action_right"}){
+                    View control=view.findViewById(res(button));
+                    android.graphics.Rect visible=new android.graphics.Rect();
+                    if(!control.isClickable()||!control.getGlobalVisibleRect(visible)||visible.height()<control.getHeight()-2)
+                        throw new Exception("clipped or inactive "+button);
+                }
+            }
             if(!compact){
                 size(name.contains("Quick")?190:148,110);
                 handler.postDelayed(()->inspect(true),450);
                 return;
             }
-            if(name.matches("\\.(Timer|Water|Counter|Stopwatch|Quote)Widget")){
+            if(name.matches("\\.(Timer|Water|Counter|Stopwatch|Quote|Volume)Widget")){
                 String before=value();
-                int key=res(name.contains("Quote")?"widget_root":"action_main");
+                String clockBefore=((Chronometer)view.findViewById(res("widget_chronometer"))).getText().toString();
+                int key=res(name.contains("Quote")?"widget_root":name.contains("Volume")?"action_right":"action_main");
                 if(!view.findViewById(key).performClick())throw new Exception("click not bound");
                 handler.postDelayed(()->{
                     try{
                         if(name.matches("\\.(Timer|Stopwatch)Widget")){
                             Chronometer clock=view.findViewById(res("widget_chronometer"));
-                            if(!clock.isShown()||!clock.getText().toString().contains(":"))throw new Exception("no active clock");
+                            if(!clock.isShown()||clockBefore.equals(clock.getText().toString()))throw new Exception("no active clock");
                             view.findViewById(res("action_left")).performClick();
                         }else if(before.equals(value()))throw new Exception("no change after click");
-                        Log.i("GlyphCheck","CLICK "+name+" "+value());
+                        Log.i("GlyphCheck","CLICK "+name+" "+value()+" timer "+clockBefore+" to "+((Chronometer)view.findViewById(res("widget_chronometer"))).getText());
                         next();
                     }catch(Exception e){fail(e);}
-                },1200);
+                },1800);
             }else next();
         }catch(Exception e){fail(e);}
     }

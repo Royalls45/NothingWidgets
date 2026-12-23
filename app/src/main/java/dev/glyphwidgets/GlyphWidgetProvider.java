@@ -341,23 +341,25 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
         if("clock".equals(kind)||"metro".equals(kind))v.setViewVisibility(R.id.widget_value,View.GONE);
         Bundle options=manager.getAppWidgetOptions(id);
         int minWidth=options==null?220:options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,220);
+        v.setInt(R.id.widget_value,"setMaxLines",2);
         if(minWidth<180) {
             float density=c.getResources().getDisplayMetrics().density;
             int horizontal=(int)(8*density+0.5f),vertical=(int)(10*density+0.5f);
             v.setViewPadding(R.id.widget_root,horizontal,vertical,horizontal,vertical);
             v.setViewVisibility(R.id.widget_clock_detail,View.GONE);
-            if(!"battery".equals(kind)) v.setViewVisibility(R.id.widget_detail,View.GONE);
+            if(!"battery".equals(kind)&&!"steps".equals(kind)&&!"screen".equals(kind)) v.setViewVisibility(R.id.widget_detail,View.GONE);
             if("metro".equals(kind)) v.setTextViewTextSize(R.id.widget_clock,TypedValue.COMPLEX_UNIT_SP,30);
             else if("clock".equals(kind)) v.setTextViewTextSize(R.id.dot_clock,TypedValue.COMPLEX_UNIT_SP,30);
             if("screen".equals(kind)||"note".equals(kind)||"quote".equals(kind)) v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,20);
         }
         int height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,140);
         boolean controls=java.util.Arrays.asList("timer","stopwatch","volume","counter","media","quick","water").contains(kind);
-        int padding=(int)(c.getResources().getDisplayMetrics().density*(height<120?6:12));
+        int padding=(int)(c.getResources().getDisplayMetrics().density*(controls?5:height<120?6:12));
         v.setViewPadding(R.id.widget_root,padding,padding,padding,padding);
         if(controls){
-            if(height<132 || detail.isEmpty())v.setViewVisibility(R.id.widget_detail,View.GONE);
-            if(height<132 || minWidth<200){
+            v.setTextViewTextSize(R.id.widget_chronometer,TypedValue.COMPLEX_UNIT_SP,minWidth<220?25:32);
+            if(height<150 || detail.isEmpty())v.setViewVisibility(R.id.widget_detail,View.GONE);
+            if(height<150 || minWidth<200){
                 v.setTextViewTextSize(R.id.widget_chronometer,TypedValue.COMPLEX_UNIT_SP,minWidth<165?20:24);
                 v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,"media".equals(kind)?14:22);
                 v.setInt(R.id.widget_value,"setMaxLines",1);
@@ -372,6 +374,9 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
             v.setTextViewTextSize(R.id.action_left,TypedValue.COMPLEX_UNIT_SP,11);
             v.setTextViewTextSize(R.id.action_right,TypedValue.COMPLEX_UNIT_SP,10);
             v.setTextViewText(R.id.action_main,"BT");
+        }
+        if("steps".equals(kind)||"screen".equals(kind)){
+            v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,minWidth<180?21:30);
         }
         if("weather".equals(kind)){
             label=configString(c,id,"city",p.getString("city","Moscow")).toUpperCase(Locale.ROOT);

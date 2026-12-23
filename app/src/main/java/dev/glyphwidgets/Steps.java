@@ -19,6 +19,7 @@ final class Steps {
     static void read(Context context) {
         if (!hasPermission(context)) return;
         SensorManager sm = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
+        if(sm==null)return;
         Sensor sensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         if (sensor == null) return;
         SensorEventListener listener = new SensorEventListener() {
@@ -33,6 +34,8 @@ final class Steps {
                 GlyphWidgetProvider.refreshAll(context);
             }
         };
-        sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+        if(sm.registerListener(listener,sensor,SensorManager.SENSOR_DELAY_NORMAL)){
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->sm.unregisterListener(listener),15000);
+        }
     }
 }

@@ -7,9 +7,15 @@ echo no | avdmanager create avd -n glyph -k 'system-images;android-35;google_api
 emulator -avd glyph -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -cores 2 -memory 2048 > report/emulator.log 2>&1 &
 trap 'adb logcat -d > report/logcat.txt || true; adb emu kill || true' EXIT
 gradle --no-daemon :app:assembleRelease :host:assembleDebug
-export PASS="$(openssl rand -hex 24)"
+if [[ -n "${GLYPH_KEYSTORE_BASE64:-}" && -n "${GLYPH_KEYSTORE_PASSWORD:-}" ]]; then
+  printf '%s' "$GLYPH_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/glyph.p12"
+  export PASS="$GLYPH_KEYSTORE_PASSWORD"
+else
+  export PASS="$(openssl rand -hex 24)"
 keytool -genkeypair -alias glyph -keystore "$RUNNER_TEMP/glyph.p12" -storepass:env PASS -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Glyph Widgets"
+fi
 apksigner sign --ks "$RUNNER_TEMP/glyph.p12" --ks-pass env:PASS --out Glyph-Widgets.apk app/build/outputs/apk/release/app-release-unsigned.apk
+unset PASS GLYPH_KEYSTORE_BASE64 GLYPH_KEYSTORE_PASSWORD
 apksigner verify --verbose --print-certs Glyph-Widgets.apk | tee report/signature.txt
 aapt dump xmltree Glyph-Widgets.apk AndroidManifest.xml > report/manifest.txt
 if grep -E 'BIND_NOTIFICATION_LISTENER_SERVICE|NotificationListenerService|READ_SMS|RECEIVE_SMS|BIND_ACCESSIBILITY_SERVICE' report/manifest.txt; then exit 1; fi
@@ -20,6 +26,8 @@ adb install Glyph-Widgets.apk
 adb install host/build/outputs/apk/debug/host-debug.apk
 adb shell am start -W -n dev.glyphwidgets/.MainActivity
 sleep 3
+adb shell dumpsys activity activities > report/activities.txt
+grep -E "(mResumedActivity|topResumedActivity|ResumedActivity).*dev.glyphwidgets" report/activities.txt
 adb exec-out screencap -p > report/catalog.png
 adb shell appwidget grantbind --package dev.widgetcheck
 adb shell am start -W -n dev.widgetcheck/.Check
