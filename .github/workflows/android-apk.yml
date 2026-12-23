@@ -9,7 +9,28 @@ permissions:
   contents: read
 
 jobs:
+  publish-tested-apk:
+    if: github.event_name == 'push' && github.event.before == '98776956e8f80933cab390d77f5036aca3c83884'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Verify the tested Android 15 artifact and publish its APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/artifacts/17662851234/zip" > tested.zip
+          echo '7dfcaf344695728e922272bd82097dc03cc88abf80b76963098715b003248992  tested.zip' | sha256sum --check
+          unzip -p tested.zip Glyph-Widgets.apk > Glyph-Widgets.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Glyph-Widgets.apk | tee signer.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: 9e34123c2fb5757b605db69b321a8bc83c48f1df7ce195f0b3bd4225f86f424a' signer.txt
+          sha256sum Glyph-Widgets.apk
+          gh release create v1.1.0 Glyph-Widgets.apk --target 98776956e8f80933cab390d77f5036aca3c83884 --title "Glyph Widgets 1.1.0" --notes "Android 8+. Нажмите Glyph-Widgets.apk в разделе Assets для установки на телефон. Проверено на эмуляторе Android 15. Сборка без доступа к чтению уведомлений."
   emulator:
+    if: github.event.before != '98776956e8f80933cab390d77f5036aca3c83884'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
