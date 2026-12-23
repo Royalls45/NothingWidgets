@@ -256,7 +256,9 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
                 v.setViewVisibility(R.id.widget_chronometer, View.VISIBLE);
                 v.setViewVisibility(R.id.widget_value, View.GONE);
                 v.setChronometerCountDown(R.id.widget_chronometer, true);
-                long base = SystemClock.elapsedRealtime() + timer.remaining * 1000L;
+                long base = SystemClock.elapsedRealtime() + (timer.running
+                    ? Math.max(0, configs(c).getLong("timer_end."+id,0)-System.currentTimeMillis())
+                    : timer.remaining * 1000L + (timer.remaining>0?500:0));
                 v.setChronometer(R.id.widget_chronometer, base, "%s", timer.running && timer.remaining > 0);
                 detail = timer.running ? "ИДЁТ ОТСЧЁТ" : timer.remaining==0?"ВРЕМЯ ВЫШЛО":"ТАЙМЕР";
                 if(timer.remaining==0)label="ВРЕМЯ ВЫШЛО";

@@ -39,7 +39,16 @@ done
 cat report/results.txt
 adb logcat -d -s AndroidRuntime:E AppWidgetHostView:W RemoteViews:E | tail -100
 mkdir -p report/screens
-adb exec-out run-as dev.widgetcheck tar -cf - files > "$RUNNER_TEMP/views.tar"
-tar xf "$RUNNER_TEMP/views.tar" -C report/screens
+adb shell -T run-as dev.widgetcheck ls files > "$RUNNER_TEMP/names"
+while read -r name; do
+  [[ "$name" =~ ^[A-Za-z]+Widget(-small)?\.png$ ]] || continue
+  for attempt in 1 2 3; do
+    adb shell -T run-as dev.widgetcheck cat "files/$name" > "report/screens/$name"
+    if tail -c 8 "report/screens/$name" | grep -aq IEND; then break; fi
+  done
+  tail -c 8 "report/screens/$name" | grep -aq IEND
+done < "$RUNNER_TEMP/names"
+test "$(find report/screens -name '*.png' | wc -l)" -eq 42
+echo "Verified 42 screenshots"
 grep -q 'DONE total=21 failures=0' report/results.txt
 if adb logcat -d -b crash | grep -q 'Process: dev.glyphwidgets'; then exit 1; fi
