@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
     private void build() {
         int white=Color.WHITE, grey=Color.rgb(160,160,160), red=Color.rgb(230,35,43);
         LinearLayout page=new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(pad(22),pad(28),pad(22),pad(26)); page.setBackgroundColor(Color.rgb(8,8,8));
-        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.addView(page);
+        ScrollView scroll=new ScrollView(this); scroll.setFitsSystemWindows(true); scroll.setFillViewport(true); scroll.addView(page);
         page.addView(text("GLYPH\nWIDGETS",34,white,true)); TextView intro=text("Минималистичные виджеты для любого Android",14,grey,false); intro.setPadding(0,pad(10),0,pad(24)); page.addView(intro);
         if(editingWidgetId!=AppWidgetManager.INVALID_APPWIDGET_ID) {
             buildInstanceEditor(page);
@@ -63,9 +63,12 @@ public class MainActivity extends Activity {
             return;
         }
         page.addView(text("КОЛЛЕКЦИЯ",11,red,true));
-        addCard(page,"01 / DIGITAL CLOCK","Точечный цифровой формат времени и даты", "clock"); addCard(page,"02 / METRO CLOCK","Крупные часы с датой", "metro"); addCard(page,"03 / ORBIT CLOCK","Орбитальный циферблат", "orbit");
+        addCard(page,"01 / DIGITAL CLOCK","Цифровые часы с датой", "clock"); addCard(page,"02 / METRO CLOCK","Крупные часы с датой", "metro"); addCard(page,"03 / ORBIT CLOCK","Орбитальный циферблат", "orbit");
         addCard(page,"04 / WEATHER","Текущая температура • Open-Meteo", "weather"); addCard(page,"05 / PEDOMETER","Шаги за день • датчик телефона", "steps"); addCard(page,"06 / BATTERY RING","Кольцо уровня заряда", "battery"); addCard(page,"07 / BATTERY BARS","Заряд полосой", "battery_bars"); addCard(page,"08 / SCREEN TIME","Общее время использования за день", "screen");
-        addCard(page,"09 / TIMER","Запуск, пауза, сброс и +1 минута", "timer"); addCard(page,"10 / WATER","Счётчик стаканов на сегодня", "water"); addCard(page,"11 / QUOTE","Цитаты по нажатию", "quote"); addCard(page,"12 / STICKY NOTE","Сохранённая заметка", "note"); addCard(page,"13 / WORLD CLOCK","Москва, Лондон и Токио", "world"); addCard(page,"14 / LIFE IN DOTS","Прогресс текущего дня", "life"); addCard(page,"15 / CALENDAR","Ближайшее событие из календаря", "calendar"); addCard(page,"16 / MEDIA","Активный плеер и кнопки управления", "media"); addCard(page,"17 / QUICK ACTIONS","Переход в Wi-Fi, Bluetooth и настройки экрана", "quick");
+        addCard(page,"09 / TIMER","Запуск, пауза, сброс и +1 минута", "timer"); addCard(page,"10 / WATER","Счётчик стаканов на сегодня", "water"); addCard(page,"11 / QUOTE","Цитаты по нажатию", "quote"); addCard(page,"12 / STICKY NOTE","Сохранённая заметка", "note"); addCard(page,"13 / WORLD CLOCK","Три города на выбор из списка", "world"); addCard(page,"14 / LIFE IN DOTS","Прогресс текущего дня", "life"); addCard(page,"15 / CALENDAR","Ближайшее событие из календаря", "calendar"); addCard(page,"16 / MEDIA","Активный плеер и кнопки управления", "media"); addCard(page,"17 / QUICK ACTIONS","Переход в Wi-Fi, Bluetooth и настройки экрана", "quick");
+        addCard(page,"20 / VOLUME","Громкость музыки и отключение звука", "volume");
+        addCard(page,"19 / COUNTER","Свой счётчик с названием и сбросом", "counter");
+        addCard(page,"18 / STOPWATCH","Секундомер с отсечкой круга", "stopwatch");
         TextView lockInfo = text("ЭКРАН БЛОКИРОВКИ",11,red,true); page.addView(lockInfo,lp(-1,-2,18,4));
         TextView lockStatus = text("Поддержка виджетов на экране блокировки зависит от версии Android и прошивки. Добавление доступно только через системный хост.",13,grey,false); page.addView(lockStatus,lp(-1,-2,0,10));
         SharedPreferences defaults=getSharedPreferences("glyph",0);
@@ -90,7 +93,56 @@ public class MainActivity extends Activity {
         page.addView(text("Изменения применяются только к этому экземпляру.\nПустые значения наследуют настройки по умолчанию.",13,grey,false),lp(-1,-2,0,14));
         city=null; note=null;
         if("weather".equals(editingWidgetKind)){city=new EditText(this);city.setSingleLine(true);city.setTextColor(white);city.setHintTextColor(grey);city.setHint("Город для погоды");city.setText(GlyphWidgetProvider.configString(this,editingWidgetId,"city",defaults.getString("city","Moscow")));city.setPadding(pad(12),0,pad(12),0);city.setBackgroundColor(Color.rgb(25,25,25));page.addView(city,lp(-1,54,0,12));}
-        if("note".equals(editingWidgetKind)){note=new EditText(this);note.setMinLines(2);note.setMaxLines(4);note.setTextColor(white);note.setHintTextColor(grey);note.setHint("Текст заметки");note.setText(GlyphWidgetProvider.configString(this,editingWidgetId,"note",defaults.getString("note","")));note.setPadding(pad(12),pad(8),pad(12),pad(8));note.setBackgroundColor(Color.rgb(25,25,25));page.addView(note,lp(-1,-2,0,12));}
+        if("note".equals(editingWidgetKind)||"counter".equals(editingWidgetKind)){note=new EditText(this);note.setMinLines(2);note.setMaxLines(4);note.setTextColor(white);note.setHintTextColor(grey);note.setHint("counter".equals(editingWidgetKind)?"Название счётчика":"Текст заметки");note.setText(GlyphWidgetProvider.configString(this,editingWidgetId,"note","counter".equals(editingWidgetKind)?"":defaults.getString("note","")));note.setPadding(pad(12),pad(8),pad(12),pad(8));note.setBackgroundColor(Color.rgb(25,25,25));page.addView(note,lp(-1,-2,0,12));}
+        android.widget.Spinner[] zones=new android.widget.Spinner[3];
+        String[] zoneIds={"Europe/Moscow","Europe/London","Asia/Tokyo","Europe/Kaliningrad","Europe/Samara","Asia/Yekaterinburg","Asia/Novosibirsk","Asia/Krasnoyarsk","Asia/Irkutsk","Asia/Yakutsk","Asia/Vladivostok","Asia/Kamchatka","Europe/Minsk","Asia/Almaty","Asia/Tbilisi","Asia/Dubai","Europe/Istanbul","Europe/Paris","Europe/Berlin","Asia/Shanghai","Asia/Seoul","Asia/Kolkata","Asia/Bangkok","Australia/Sydney","America/New_York","America/Chicago","America/Los_Angeles","America/Toronto","America/Sao_Paulo","UTC"};
+        String[] cities="Москва|Лондон|Токио|Калининград|Самара|Екатеринбург|Новосибирск|Красноярск|Иркутск|Якутск|Владивосток|Камчатка|Минск|Алматы|Тбилиси|Дубай|Стамбул|Париж|Берлин|Шанхай|Сеул|Дели|Бангкок|Сидней|Нью-Йорк|Чикаго|Лос-Анджелес|Торонто|Сан-Паулу|UTC".split("[|]");
+        if("world".equals(editingWidgetKind)){
+            for(int i=0;i<3;i++){
+                zones[i]=new android.widget.Spinner(this);
+                zones[i].setBackgroundColor(Color.rgb(235,235,230));
+                zones[i].setAdapter(new android.widget.ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,cities));
+                zones[i].setSelection(Math.max(0,java.util.Arrays.asList(zoneIds).indexOf(GlyphWidgetProvider.configString(this,editingWidgetId,"zone"+i,zoneIds[i]))));
+                page.addView(zones[i],lp(-1,48,0,4));
+            }
+        }
+        boolean timer="timer".equals(editingWidgetKind);
+        boolean steps="steps".equals(editingWidgetKind);
+        EditText goal=new EditText(this);
+        int preset=timer?5:steps?8000:8;
+        int previous=GlyphWidgetProvider.configs(this).getInt("goal."+editingWidgetId,preset);
+        if(timer||steps||"water".equals(editingWidgetKind)){
+            page.addView(text(timer?"ДЛИТЕЛЬНОСТЬ В МИНУТАХ":steps?"ШАГОВ В ДЕНЬ":"СТАКАНОВ В ДЕНЬ",12,grey,true));
+            goal.setTextColor(white);
+            goal.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            goal.setText(String.valueOf(previous));
+            page.addView(goal,lp(-1,52,0,8));
+        }
+        if(timer){
+            if(Build.VERSION.SDK_INT>=33&&!getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()){
+                Button notify=button("РАЗРЕШИТЬ СИГНАЛ ТАЙМЕРА");
+                page.addView(notify,lp(-1,52,0,8));
+                notify.setOnClickListener(v->requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},45));
+            }
+            if(Build.VERSION.SDK_INT>=31&&!getSystemService(android.app.AlarmManager.class).canScheduleExactAlarms()){
+                Button exact=button("ТОЧНЫЙ СИГНАЛ БЕЗ ЗАДЕРЖКИ");
+                page.addView(exact,lp(-1,52,0,8));
+                exact.setOnClickListener(v->{
+                    try{startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName())));}
+                    catch(android.content.ActivityNotFoundException ex){status.setText("Настройка недоступна на устройстве");}
+                });
+            }
+        }
+        if(steps&&!Steps.hasPermission(this)){
+            Button access=button("РАЗРЕШИТЬ ПОДСЧЁТ ШАГОВ");
+            page.addView(access,lp(-1,52,0,8));
+            access.setOnClickListener(v->requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION},41));
+        }
+        if("screen".equals(editingWidgetKind)&&!ScreenTime.hasAccess(this)){
+            Button access=button("ДОСТУП К СТАТИСТИКЕ");
+            page.addView(access,lp(-1,52,0,8));
+            access.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
+        }
         final Switch format=isClockWidget(editingWidgetKind)?new Switch(this):null;
         if(format!=null){format.setText("24-часовой формат");format.setTextColor(white);format.setChecked(GlyphWidgetProvider.configBoolean(this,editingWidgetId,"24h",defaults.getBoolean("24h",true)));page.addView(format,lp(-1,48,0,8));}
         int defaultAccent=defaults.getInt("accent_color",DEFAULT_ACCENT);
@@ -103,6 +155,23 @@ public class MainActivity extends Activity {
             SharedPreferences cfg=GlyphWidgetProvider.configs(this);
             String previousCity=GlyphWidgetProvider.configString(this,editingWidgetId,"city",defaults.getString("city","Moscow"));
             SharedPreferences.Editor e=cfg.edit();
+            if(zones[0]!=null)for(int i=0;i<3;i++){
+                int pos=zones[i].getSelectedItemPosition();
+                e.putString("zone"+i+"."+editingWidgetId,zoneIds[pos]).putString("city"+i+"."+editingWidgetId,cities[pos].toUpperCase(java.util.Locale.ROOT));
+            }
+            if(goal.getParent()!=null){
+                int max=timer?1440:steps?100000:99;
+                int number;
+                try{number=Integer.parseInt(goal.getText().toString());}catch(NumberFormatException ex){number=0;}
+                if(number<1||number>max){goal.setError("Введите число от 1 до "+max);return;}
+                if(number!=cfg.getInt("goal."+editingWidgetId,preset)){
+                    e.putInt("goal."+editingWidgetId,number);
+                    if(timer){
+                        TimerWidget.cancel(this,editingWidgetId);
+                        e.putBoolean("timer_running."+editingWidgetId,false).putLong("timer_remaining."+editingWidgetId,number*60L);
+                    }
+                }
+            }
             if(city!=null){if(selectedCity.isEmpty())e.remove("city."+editingWidgetId);else e.putString("city."+editingWidgetId,selectedCity);if(!previousCity.equalsIgnoreCase(selectedCity))e.remove("weather_temp."+editingWidgetId).remove("weather_detail."+editingWidgetId);}
             if(note!=null){if(selectedNote.isEmpty())e.remove("note."+editingWidgetId);else e.putString("note."+editingWidgetId,selectedNote);}
             int selectedAccent=selectedAccent(accent); if(selectedAccent==defaultAccent)e.remove("accent_color."+editingWidgetId);else e.putInt("accent_color."+editingWidgetId,selectedAccent);
@@ -110,6 +179,7 @@ public class MainActivity extends Activity {
             e.apply();
             AppWidgetManager manager=AppWidgetManager.getInstance(this);
             GlyphWidgetProvider.update(this,manager,editingWidgetId,editingWidgetKind==null?"clock":editingWidgetKind);
+            if(steps)Steps.read(this);
             if("weather".equals(editingWidgetKind))Weather.fetch(this,editingWidgetId);
             if(widgetSetupMode){setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,editingWidgetId));finish();}
             else status.setText("СОХРАНЕНО  /  ЭТОТ ВИДЖЕТ ОБНОВЛЁН");
@@ -125,7 +195,7 @@ public class MainActivity extends Activity {
         if(group.getCheckedRadioButtonId()==-1)group.check(900); return group;
     }
     private int selectedAccent(RadioGroup group) { RadioButton checked=group.findViewById(group.getCheckedRadioButtonId()); return checked==null?DEFAULT_ACCENT:(Integer)checked.getTag(); }
-    private boolean isClockWidget(String kind) { return "clock".equals(kind)||"metro".equals(kind)||"orbit".equals(kind)||"world".equals(kind); }
+    private boolean isClockWidget(String kind) { return "clock".equals(kind)||"metro".equals(kind)||"world".equals(kind); }
     private void requestWidgetPin(String kind) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) { showPickerHelp(); return; }
         AppWidgetManager manager=AppWidgetManager.getInstance(this);
@@ -146,6 +216,9 @@ public class MainActivity extends Activity {
             case "life": provider=new android.content.ComponentName(this,LifeWidget.class); break;
             case "calendar": provider=new android.content.ComponentName(this,CalendarWidget.class); break;
             case "media": provider=new android.content.ComponentName(this,MediaWidget.class); break;
+            case "stopwatch": provider=new android.content.ComponentName(this,StopwatchWidget.class); break;
+            case "counter": provider=new android.content.ComponentName(this,CounterWidget.class); break;
+            case "volume": provider=new android.content.ComponentName(this,VolumeWidget.class); break;
             case "quick": provider=new android.content.ComponentName(this,QuickActionsWidget.class); break;
             default: provider=new android.content.ComponentName(this,ClockWidget.class);
         }
@@ -161,6 +234,9 @@ public class MainActivity extends Activity {
             .setPositiveButton("Понятно",null).show();
     }
     private String kindForProvider(String name) {
+        if(name.endsWith("StopwatchWidget"))return "stopwatch";
+        if(name.endsWith("CounterWidget"))return "counter";
+        if(name.endsWith("VolumeWidget"))return "volume";
         if(name.endsWith("MetroClockWidget"))return "metro"; if(name.endsWith("OrbitClockWidget"))return "orbit";
         if(name.endsWith("WeatherWidget"))return "weather"; if(name.endsWith("StepsWidget"))return "steps";
         if(name.endsWith("BatteryWidget"))return "battery"; if(name.endsWith("BatteryBarsWidget"))return "battery_bars";

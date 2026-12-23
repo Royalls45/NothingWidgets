@@ -45,7 +45,7 @@ final class CalendarData {
                     boolean sameDay=eventDay.get(Calendar.YEAR)==today.get(Calendar.YEAR)&&eventDay.get(Calendar.DAY_OF_YEAR)==today.get(Calendar.DAY_OF_YEAR);
                     String when=allDay?DateFormat.getDateFormat(app).format(new Date(begin)):DateFormat.getTimeFormat(app).format(new Date(begin));
                     title=event==null||event.trim().isEmpty()?"СОБЫТИЕ":event.trim();
-                    detail=allDay?"ВЕСЬ ДЕНЬ  /  "+when:(sameDay?"СЕГОДНЯ":"ДАЛЬШЕ")+"  /  "+when;
+                    detail=allDay?"ВЕСЬ ДЕНЬ  /  "+when:(sameDay?"СЕГОДНЯ":DateFormat.getDateFormat(app).format(new Date(begin)))+"  /  "+when;
                 }
                 app.getSharedPreferences("glyph",Context.MODE_PRIVATE).edit().putString("calendar_title",title).putString("calendar_detail",detail).apply();
                 updateWidgets(app);

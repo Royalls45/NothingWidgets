@@ -38,6 +38,7 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
         SharedPreferences configs = context.getSharedPreferences("widget_configs", Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = configs.edit();
         for (int id : ids) {
+            if ("timer".equals(kind())) TimerWidget.cancel(context,id);
             String suffix = "." + id;
             for (String key : configs.getAll().keySet()) if (key.endsWith(suffix)) editor.remove(key);
             editor.remove("timer_running." + id).remove("timer_remaining." + id).remove("timer_end." + id);
@@ -68,6 +69,11 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
             String command = intent.getStringExtra("command");
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
             if (!kind().equals(widgetKind) || command == null || !containsWidgetId(context,id)) return;
+            if("weather".equals(widgetKind)&&"refresh".equals(command)){
+                final PendingResult work=goAsync();
+                Weather.fetch(context,id,work::finish);
+                return;
+            }
             performAction(context, widgetKind, command, id);
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) update(context, AppWidgetManager.getInstance(context), id, widgetKind);
             return;
@@ -102,6 +108,7 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
         v.setViewVisibility(R.id.widget_world, View.GONE);
         v.setViewVisibility(R.id.widget_actions, View.GONE);
 
+        v.setViewVisibility(R.id.widget_dial,View.GONE);
         switch (kind) {
             case "metro":
                 label = "ЧАСЫ / METRO";
@@ -115,12 +122,10 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
                 v.setViewVisibility(R.id.widget_detail, View.GONE);
                 break;
             case "orbit":
-                label = "ЧАСЫ / ORBIT";
-                value = new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(new Date());
-                detail = new SimpleDateFormat("EEEE  /  dd MMM", Locale.getDefault()).format(new Date()).toUpperCase(Locale.ROOT);
-                v.setViewVisibility(R.id.widget_graphic, View.VISIBLE);
-                v.setImageViewBitmap(R.id.widget_graphic, WidgetGraphics.orbit(c,accent));
-                v.setTextViewTextSize(R.id.widget_value, TypedValue.COMPLEX_UNIT_SP, 17);
+                label="ORBIT";
+                v.setViewVisibility(R.id.widget_dial,View.VISIBLE);
+                v.setViewVisibility(R.id.widget_value,View.GONE);
+                v.setViewVisibility(R.id.widget_detail,View.GONE);
                 break;
             case "weather":
                 label = "ПОГОДА / NOW";
@@ -137,7 +142,9 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
                     int steps = p.getInt("steps_today", 0);
                     value = String.format(Locale.getDefault(), "%,d", steps).replace(',', ' ');
                     detail = "ЦЕЛЬ  8 000  /  ШАГОВ ЗА ДЕНЬ";
-                    int progress = Math.min(100, steps / 80);
+                    int goal=configs(c).getInt("goal."+id,8000);
+                    detail="ЦЕЛЬ  /  "+goal;
+                    int progress = Math.min(100, (int)(steps*100L/goal));
                     v.setViewVisibility(R.id.widget_progress, View.VISIBLE);
                     v.setProgressBar(R.id.widget_progress, 100, progress, false);
                 }
@@ -205,10 +212,36 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
                 v.setContentDescription(R.id.action_left,"Открыть настройки Wi-Fi");
                 v.setContentDescription(R.id.action_main,"Открыть настройки Bluetooth");
                 v.setContentDescription(R.id.action_right,"Открыть настройки экрана");
-                setSettingsAction(c,v,R.id.action_left,android.provider.Settings.ACTION_WIFI_SETTINGS,id);
+                setSettingsAction(c,v,R.id.action_left,Build.VERSION.SDK_INT>=29?android.provider.Settings.Panel.ACTION_WIFI:android.provider.Settings.ACTION_WIFI_SETTINGS,id);
                 setSettingsAction(c,v,R.id.action_main,android.provider.Settings.ACTION_BLUETOOTH_SETTINGS,id);
                 setSettingsAction(c,v,R.id.action_right,android.provider.Settings.ACTION_DISPLAY_SETTINGS,id);
                 break;
+            case "counter":
+                label=configString(c,id,"note","СЧЁТЧИК");
+                value=String.valueOf(configs(c).getInt("count."+id,0));
+                buttons(c,v,id,kind,"−","+","↺","minus","plus","reset");
+                break;
+            case "volume": {
+                android.media.AudioManager audio=c.getSystemService(android.media.AudioManager.class);
+                int max=audio.getStreamMaxVolume(3), level=audio.getStreamVolume(3);
+                label="ГРОМКОСТЬ";
+                value=max==0?"—":Math.round(level*100f/max)+"%";
+                buttons(c,v,id,kind,"−",level==0?"▶":"Ⅱ","+","down","mute","up");
+                v.setContentDescription(R.id.action_main,level==0?"Включить звук":"Выключить звук");
+                break;
+            }
+            case "stopwatch": {
+                long elapsed=elapsed(c,id);
+                boolean running=configs(c).getLong("start."+id,-1)>=0;
+                label=configString(c,id,"lap","СЕКУНДОМЕР");
+                v.setViewVisibility(R.id.widget_chronometer,View.VISIBLE);
+                v.setViewVisibility(R.id.widget_value,View.GONE);
+                v.setChronometerCountDown(R.id.widget_chronometer,false);
+                v.setChronometer(R.id.widget_chronometer,SystemClock.elapsedRealtime()-elapsed,"%s",running);
+                buttons(c,v,id,kind,"↺",running?"Ⅱ":"▶","⚑","reset","toggle","lap");
+                v.setContentDescription(R.id.action_right,"Запомнить время круга");
+                break;
+            }
             case "timer": {
                 label = "GLYPH TIMER";
                 TimerWidget.State timer = TimerWidget.state(c, id);
@@ -217,7 +250,8 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
                 v.setChronometerCountDown(R.id.widget_chronometer, true);
                 long base = SystemClock.elapsedRealtime() + timer.remaining * 1000L;
                 v.setChronometer(R.id.widget_chronometer, base, "%s", timer.running && timer.remaining > 0);
-                detail = timer.running ? "ИДЁТ  /  НАЖМИТЕ ПАУЗА" : "5 МИНУТ  /  ЗАПУСК ПО КНОПКЕ";
+                detail = timer.running ? "ИДЁТ ОТСЧЁТ" : timer.remaining==0?"ВРЕМЯ ВЫШЛО":"ТАЙМЕР";
+                if(timer.remaining==0)label="ВРЕМЯ ВЫШЛО";
                 v.setViewVisibility(R.id.widget_actions, View.VISIBLE);
                 v.setTextViewText(R.id.action_left, "↺");
                 v.setTextViewText(R.id.action_main, timer.running ? "Ⅱ  ПАУЗА" : "▶  СТАРТ");
@@ -230,7 +264,7 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
             case "water": {
                 label = "ВОДА / DAILY";
                 int count = waterCount(c, id);
-                value = String.valueOf(count);
+                value = count+" / "+configs(c).getInt("goal."+id,8);
                 detail = "СТАКАНОВ СЕГОДНЯ";
                 v.setViewVisibility(R.id.widget_actions, View.VISIBLE);
                 v.setTextViewText(R.id.action_left, "−");
@@ -261,9 +295,12 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
                 v.setViewVisibility(R.id.widget_value, View.GONE);
                 v.setViewVisibility(R.id.widget_detail, View.GONE);
                 v.setViewVisibility(R.id.widget_world, View.VISIBLE);
-                v.setCharSequence(R.id.world_moscow, "setTimeZone", "Europe/Moscow");
-                v.setCharSequence(R.id.world_london, "setTimeZone", "Europe/London");
-                v.setCharSequence(R.id.world_tokyo, "setTimeZone", "Asia/Tokyo");
+                v.setString(R.id.world_moscow, "setTimeZone", configString(c,id,"zone0","Europe/Moscow"));
+                v.setTextViewText(R.id.city0,configString(c,id,"city0","МОСКВА"));
+                v.setString(R.id.world_london, "setTimeZone", configString(c,id,"zone1","Europe/London"));
+                v.setTextViewText(R.id.city1,configString(c,id,"city1","ЛОНДОН"));
+                v.setString(R.id.world_tokyo, "setTimeZone", configString(c,id,"zone2","Asia/Tokyo"));
+                v.setTextViewText(R.id.city2,configString(c,id,"city2","ТОКИО"));
                 for (int clockId : new int[]{R.id.world_moscow, R.id.world_london, R.id.world_tokyo}) {
                     v.setCharSequence(clockId, "setFormat24Hour", h24 ? "HH:mm" : "h:mm");
                     v.setCharSequence(clockId, "setFormat12Hour", h24 ? "HH:mm" : "h:mm");
@@ -286,13 +323,14 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
                 label = "ЧАСЫ / DIGITAL";
                 v.setViewVisibility(R.id.widget_clock, View.VISIBLE);
                 v.setViewVisibility(R.id.widget_clock_detail, View.VISIBLE);
-                v.setCharSequence(R.id.widget_clock, "setFormat24Hour", p.getBoolean("24h", true) ? "HH:mm" : "h:mm");
-                v.setCharSequence(R.id.widget_clock, "setFormat12Hour", p.getBoolean("24h", true) ? "HH:mm" : "h:mm");
+                v.setCharSequence(R.id.widget_clock, "setFormat24Hour", h24 ? "HH:mm" : "h:mm");
+                v.setCharSequence(R.id.widget_clock, "setFormat12Hour", h24 ? "HH:mm" : "h:mm");
                 v.setCharSequence(R.id.widget_clock_detail, "setFormat24Hour", "EEEE  /  dd MMM");
                 v.setCharSequence(R.id.widget_clock_detail, "setFormat12Hour", "EEEE  /  dd MMM");
                 v.setViewVisibility(R.id.widget_detail, View.GONE);
                 break;
         }
+        if("clock".equals(kind)||"metro".equals(kind))v.setViewVisibility(R.id.widget_value,View.GONE);
         Bundle options=manager.getAppWidgetOptions(id);
         int minWidth=options==null?220:options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,220);
         if(minWidth<180) {
@@ -305,15 +343,46 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
             else if("clock".equals(kind)) v.setTextViewTextSize(R.id.widget_clock,TypedValue.COMPLEX_UNIT_SP,30);
             if("screen".equals(kind)||"note".equals(kind)||"quote".equals(kind)) v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,20);
         }
+        int height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,140);
+        boolean controls=java.util.Arrays.asList("timer","stopwatch","volume","counter","media","quick","water").contains(kind);
+        int padding=(int)(c.getResources().getDisplayMetrics().density*(height<120?6:12));
+        v.setViewPadding(R.id.widget_root,padding,padding,padding,padding);
+        if(controls){
+            if(height<132 || detail.isEmpty())v.setViewVisibility(R.id.widget_detail,View.GONE);
+            if(height<132 || minWidth<200){
+                v.setTextViewTextSize(R.id.widget_chronometer,TypedValue.COMPLEX_UNIT_SP,minWidth<165?20:24);
+                v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,"media".equals(kind)?14:22);
+                v.setInt(R.id.widget_value,"setMaxLines",1);
+                if("water".equals(kind))v.setTextViewText(R.id.action_main,"+");
+                if("timer".equals(kind))v.setTextViewText(R.id.action_main,TimerWidget.state(c,id).running?"Ⅱ":"▶");
+                if("media".equals(kind))v.setTextViewText(R.id.action_main,p.getBoolean("media_playing",false)?"Ⅱ":"▶");
+            }
+        }
+        if("quick".equals(kind)){
+            v.setViewVisibility(R.id.widget_value,View.GONE);
+            v.setViewVisibility(R.id.widget_detail,View.GONE);
+            v.setTextViewTextSize(R.id.action_left,TypedValue.COMPLEX_UNIT_SP,11);
+            v.setTextViewTextSize(R.id.action_right,TypedValue.COMPLEX_UNIT_SP,10);
+            v.setTextViewText(R.id.action_main,"BT");
+        }
+        if("weather".equals(kind)){
+            label=configString(c,id,"city",p.getString("city","Moscow")).toUpperCase(Locale.ROOT);
+            if(height>=96)v.setViewVisibility(R.id.widget_detail,View.VISIBLE);
+            v.setTextViewTextSize(R.id.widget_value,TypedValue.COMPLEX_UNIT_SP,32);
+        }
         v.setTextViewText(R.id.widget_label, label);
         v.setTextViewText(R.id.widget_value, value);
         v.setTextViewText(R.id.widget_detail, detail);
-        v.setTextViewText(R.id.widget_index, kindIndex(kind));
+        v.setTextViewText(R.id.widget_index, "weather".equals(kind)?"↻":kindIndex(kind));
+        if("weather".equals(kind)){setAction(c,v,R.id.widget_index,kind,"refresh",id);setAction(c,v,R.id.widget_value,kind,"refresh",id);}
         v.setTextColor(R.id.widget_index,accent);
         if(Build.VERSION.SDK_INT>=31) {
             ColorStateList tint=ColorStateList.valueOf(accent);
             v.setColorStateList(R.id.widget_mark,"setBackgroundTintList",tint);
-            if("timer".equals(kind)||"water".equals(kind))v.setColorStateList(R.id.action_main,"setBackgroundTintList",tint);
+            if(controls){
+                v.setColorStateList(R.id.action_main,"setBackgroundTintList",tint);
+                v.setTextColor(R.id.action_main,Color.green(accent)>140?Color.BLACK:Color.WHITE);
+            }
             if("steps".equals(kind)||"battery_bars".equals(kind))v.setColorStateList(R.id.widget_progress,"setProgressTintList",tint);
         }
 
@@ -344,6 +413,9 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
         refreshType(c, m, LifeWidget.class, "life");
         refreshType(c,m,CalendarWidget.class,"calendar");
         refreshType(c,m,MediaWidget.class,"media");
+        refreshType(c,m,StopwatchWidget.class,"stopwatch");
+        refreshType(c,m,CounterWidget.class,"counter");
+        refreshType(c,m,VolumeWidget.class,"volume");
         refreshType(c,m,QuickActionsWidget.class,"quick");
     }
     static void refreshData(Context c) { Weather.fetch(c); Steps.read(c); ScreenTime.read(c); CalendarData.refresh(c); MediaData.refresh(c); refreshAll(c); }
@@ -353,7 +425,7 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
     }
     private static int immutableFlag() { return Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0; }
     private static String kindIndex(String kind) {
-        String[] kinds = {"clock", "metro", "orbit", "weather", "steps", "battery", "battery_bars", "screen", "timer", "water", "quote", "note", "world", "life", "calendar", "media", "quick"};
+        String[] kinds = {"clock", "metro", "orbit", "weather", "steps", "battery", "battery_bars", "screen", "timer", "water", "quote", "note", "world", "life", "calendar", "media", "quick", "stopwatch", "counter", "volume"};
         for (int i=0;i<kinds.length;i++) if (kinds[i].equals(kind)) return String.format(Locale.ROOT, "%02d", i+1);
         return "00";
     }
@@ -386,10 +458,54 @@ public class GlyphWidgetProvider extends AppWidgetProvider {
         if ("calendar".equals(kind)) return CalendarWidget.class;
         if ("media".equals(kind)) return MediaWidget.class;
         if ("quick".equals(kind)) return QuickActionsWidget.class;
+        if ("stopwatch".equals(kind)) return StopwatchWidget.class;
+        if ("counter".equals(kind)) return CounterWidget.class;
+        if ("volume".equals(kind)) return VolumeWidget.class;
         return ClockWidget.class;
+    }
+    private static void buttons(Context c,RemoteViews v,int id,String kind,String left,String center,String right,String l,String m,String r){
+        v.setViewVisibility(R.id.widget_actions,View.VISIBLE);
+        v.setTextViewText(R.id.action_left,left);
+        v.setTextViewText(R.id.action_main,center);
+        v.setTextViewTextSize(R.id.action_main,TypedValue.COMPLEX_UNIT_SP,18);
+        v.setTextViewText(R.id.action_right,right);
+        setAction(c,v,R.id.action_left,kind,l,id);
+        setAction(c,v,R.id.action_main,kind,m,id);
+        setAction(c,v,R.id.action_right,kind,r,id);
+    }
+    private static long elapsed(Context c,int id){
+        long start=configs(c).getLong("start."+id,-1);
+        return configs(c).getLong("elapsed."+id,0)+(start<0?0:Math.max(0,System.currentTimeMillis()-start));
     }
     private static void performAction(Context c, String kind, String command, int id) {
         if (kind == null || command == null) return;
+        SharedPreferences prefs=configs(c);
+        if("counter".equals(kind)){
+            int count=prefs.getInt("count."+id,0);
+            prefs.edit().putInt("count."+id,"reset".equals(command)?0:count+("plus".equals(command)?1:-1)).apply();
+            return;
+        }
+        if("stopwatch".equals(kind)){
+            long ms=elapsed(c,id);
+            SharedPreferences.Editor e=prefs.edit();
+            if("reset".equals(command))e.remove("start."+id).remove("elapsed."+id).remove("lap."+id).remove("split."+id);
+            else if("toggle".equals(command)){
+                if(prefs.getLong("start."+id,-1)>=0)e.remove("start."+id).putLong("elapsed."+id,ms);
+                else e.putLong("start."+id,System.currentTimeMillis());
+            } else {
+                long split=ms-prefs.getLong("split."+id,0);
+                e.putLong("split."+id,ms).putString("lap."+id,String.format(Locale.ROOT,"⚑ %02d:%02d.%02d",split/60000,split/1000%60,split/10%100));
+            }
+            e.apply();
+            return;
+        }
+        if("volume".equals(kind)){
+            android.media.AudioManager audio=c.getSystemService(android.media.AudioManager.class);
+            try {audio.adjustStreamVolume(3,"up".equals(command)?1:"down".equals(command)?-1:android.media.AudioManager.ADJUST_TOGGLE_MUTE,0);}
+            catch(SecurityException denied){android.widget.Toast.makeText(c,"Громкость заблокирована системой",0).show();}
+            refreshType(c,AppWidgetManager.getInstance(c),VolumeWidget.class,"volume");
+            return;
+        }
         if ("quote_next".equals(command)) { SharedPreferences configs=configs(c); configs.edit().putInt("quote_index."+id,configs.getInt("quote_index."+id,0)+1).apply(); }
         if ("water_plus".equals(command)) configs(c).edit().putInt("water_count."+id, waterCount(c,id)+1).apply();
         if ("water_minus".equals(command)) configs(c).edit().putInt("water_count."+id, Math.max(0, waterCount(c,id)-1)).apply();
